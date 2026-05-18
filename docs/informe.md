@@ -83,21 +83,36 @@ HTML interactivo disponible en `graph/visualizacion.html` (servir con
 
 ## 5. Preguntas, respuestas y fuentes
 
+> Ejecución sobre el grafo final: **170 nodos, 193 aristas**, modelo
+> `openai/gpt-oss-120b:free` con `temperature=0`.
+
 ### 5.1 Pregunta sencilla
 **Pregunta:** ¿En qué año se grabó *La leyenda del tiempo*?
 
-**Respuesta del sistema:** *[PENDIENTE]*
+**Subgrafo recuperado:** 48 nodos, 65 aristas (semillas: variantes del nodo
+`la_leyenda_del_tiempo_*` + `premio_leyenda_del_flamenco_2021`).
+
+**Respuesta del sistema:**
+
+> El álbum **"La leyenda del tiempo"** se grabó en **1979**.
 
 **Aristas usadas (con procedencia y fecha):**
-- *[PENDIENTE — pegar las aristas que devuelva `ask.py`]*
+- `camaron_de_la_isla --disco--> la_leyenda_del_tiempo_1979` — fuente: <https://es.wikipedia.org/wiki/Camar%C3%B3n_de_la_Isla>, fecha 2026-05-18, válido desde 1979-01-01
+- `camaron_de_la_isla --grabo_disco--> la_leyenda_del_tiempo_album` — fuente: <https://es.wikipedia.org/wiki/La_leyenda_del_tiempo>, fecha 2026-05-18
 
 ### 5.2 Pregunta intermedia
 **Pregunta:** ¿Qué discos de Camarón produjo Ricardo Pachón?
 
-**Respuesta del sistema:** *[PENDIENTE]*
+**Subgrafo recuperado:** 80 nodos, 105 aristas (semillas: `ricardo_pachon`,
+`camaron_de_la_isla`, `la_leyenda_del_tiempo_camaron_de_la_isla`,
+`pena_camaron_de_la_isla`, premio Grammy 1987).
+
+**Respuesta del sistema:**
+
+> Ricardo Pachón produjo el disco **«La leyenda del tiempo (Camarón de la Isla)»**.
 
 **Aristas usadas:**
-- *[PENDIENTE]*
+- `ricardo_pachon --produce_disco--> la_leyenda_del_tiempo_camaron_de_la_isla` — fuente: <https://es.wikipedia.org/wiki/Ricardo_Pach%C3%B3n>, fecha 2026-05-18
 
 ### 5.3 Pregunta multi-hop (obligatoria)
 **Pregunta:** ¿Qué artistas nacidos en San Fernando han colaborado con
@@ -113,10 +128,31 @@ Artista X --nacio_en--> San Fernando
                               └─ colaboro_con / acompano_a --> Camarón de la Isla
 ```
 
-**Respuesta del sistema:** *[PENDIENTE]*
+**Subgrafo recuperado:** 80 nodos, 105 aristas (semillas: 4 variantes
+desnormalizadas de "San Fernando" + `pena_camaron_de_la_isla`).
 
-**Aristas usadas:**
-- *[PENDIENTE]*
+**Respuesta del sistema:**
+
+> No tengo contexto suficiente para responder esto
+
+**Por qué esta respuesta es correcta:** el grafo conoce 3 artistas con
+`nacio_en --> san_fernando_*` — Camarón de la Isla, Niña Pastori y Sara
+Baras — pero ninguna cadena multi-hop está completa sobre artistas
+distintos de Camarón:
+
+- *Camarón*: cumple la cadena (Camarón → Paco de Lucía → Camarón), pero
+  es **auto-referencial**: la pregunta busca otros artistas que pasen por
+  un guitarrista de Camarón.
+- *Sara Baras*: colabora con guitarristas (`paco_pena`, `javier_baron`,
+  etc.), pero el grafo no contiene la arista que los conectaría con
+  Camarón.
+- *Niña Pastori*: tiene `relacionado_con --> camaron_de_la_isla`
+  directamente, sin pasar por un guitarrista intermedio.
+
+El sistema rechaza inventar una arista que no aparece en el subgrafo y
+responde con la frase fija exigida por la rúbrica. Esta es exactamente la
+disciplina anti-alucinación que justifica añadir procedencia y vigencia
+sobre el grafo.
 
 ## 6. Comparativa: con metadatos vs. sin metadatos
 

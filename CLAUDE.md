@@ -34,7 +34,7 @@ urls.txt ──► scrapping.py ──► responses/*.md ──► obtainTriplet
 1. **scrapping.py** — Lee `urls.txt`, hace GET a `https://r.jina.ai/<URL>` por cada entrada,
    guarda Markdown en `responses/responseN.md` y un índice en `responses/index.json`.
 2. **obtainTriplets.py** — Para cada `responses/*.md` llama a OpenRouter
-   (`deepseek/deepseek-chat-v3.1:free` por defecto, gratuito en OpenRouter) y pide triplets en JSON estricto con
+   (`meta-llama/llama-3.3-70b-instruct:free` por defecto, gratuito en OpenRouter) y pide triplets en JSON estricto con
    metadatos: sujeto, predicado, objeto, fuente, fecha_extraccion, valido_desde,
    valido_hasta, confianza. Normaliza nombres con `unidecode`. Sale un JSON por documento.
 3. **contextGraph.py** — Carga todos los `triplets/*.json` en un `networkx.MultiDiGraph`

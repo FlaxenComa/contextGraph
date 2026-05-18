@@ -67,7 +67,7 @@ entrante.
 | Script | Responsabilidad |
 | --- | --- |
 | `src/scrapping.py` | Lee `urls.txt`, hace GET a `r.jina.ai/<URL>` con reintentos y backoff exponencial, guarda Markdown en `responses/responseN.md` y un índice JSON. |
-| `src/obtainTriplets.py` | Llama a OpenRouter (`deepseek/deepseek-chat-v3.1:free` por defecto, modelo gratuito) con un prompt estricto que devuelve un array JSON de triplets con todos los metadatos. Normaliza nombres con `unidecode`. Si el JSON viene roto, reintenta una vez. |
+| `src/obtainTriplets.py` | Llama a OpenRouter (`meta-llama/llama-3.3-70b-instruct:free` por defecto, modelo gratuito) con un prompt estricto que devuelve un array JSON de triplets con todos los metadatos. Normaliza nombres con `unidecode`. Si el JSON viene roto, reintenta una vez. |
 | `src/contextGraph.py` | Carga todos los `triplets/*.json` en un `MultiDiGraph`, infiere tipos de nodo por patrones y predicados, y serializa a `.gpickle` y `.graphml`. |
 | `src/ask.py` | Busca semillas por coincidencia textual (TODO: embeddings), expande subgrafo a radio 2, lo serializa a JSON y se lo entrega al LLM con instrucciones de citar fuentes y rechazar si no hay evidencia. |
 | `src/visualize.py` | Selecciona los 80 nodos de mayor grado y produce HTML interactivo (pyvis) + PNG estático (matplotlib con backend Agg). |

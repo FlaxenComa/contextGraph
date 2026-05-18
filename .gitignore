@@ -27,3 +27,6 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Estado local de Claude Code
+.claude/

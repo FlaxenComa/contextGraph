@@ -46,7 +46,7 @@ INDEX_FILE = RESPONSES_DIR / "index.json"
 
 # Modelo por defecto. Para cambiarlo: editar secrets.toml o exportar
 # la variable de entorno OPENROUTER_MODEL.
-MODELO_POR_DEFECTO = "deepseek/deepseek-chat-v3.1:free"
+MODELO_POR_DEFECTO = "meta-llama/llama-3.3-70b-instruct:free"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT = 180  # algunos modelos tardan en documentos largos
 
@@ -115,7 +115,12 @@ def cargar_config() -> dict[str, str]:
 
 
 def llamar_modelo(cfg: dict[str, str], mensajes: list[dict[str, str]]) -> str:
-    """Envía mensajes al endpoint de OpenRouter y devuelve el contenido textual."""
+    """Envía mensajes al endpoint de OpenRouter y devuelve el contenido textual.
+
+    Los modelos gratuitos a veces devuelven ``content: null`` o cadena vacía
+    cuando el proveedor está saturado. Reintentamos hasta 3 veces con backoff
+    antes de propagar la excepción al bucle del documento.
+    """
     headers = {
         "Authorization": f"Bearer {cfg['api_key']}",
         "Content-Type": "application/json",
@@ -125,11 +130,38 @@ def llamar_modelo(cfg: dict[str, str], mensajes: list[dict[str, str]]) -> str:
         "model": cfg["model"],
         "messages": mensajes,
         "temperature": 0.0,
+        # Topamos la respuesta para que no se trunque a medio JSON (free tier suele
+        # capar a 2k-4k por defecto). 8000 cabe holgadamente en cualquier modelo free.
+        "max_tokens": 8000,
     }
-    resp = requests.post(OPENROUTER_URL, headers=headers, json=payload, timeout=TIMEOUT)
-    resp.raise_for_status()
-    data = resp.json()
-    return data["choices"][0]["message"]["content"]
+    ultima_excepcion: Exception | None = None
+    for intento in range(1, 4):
+        try:
+            resp = requests.post(
+                OPENROUTER_URL, headers=headers, json=payload, timeout=TIMEOUT
+            )
+            # 429 (rate limit) merece una espera mayor antes de reintentar
+            if resp.status_code == 429:
+                raise RuntimeError("429 rate limit")
+            resp.raise_for_status()
+            data = resp.json()
+            choices = data.get("choices") or []
+            if not choices:
+                raise RuntimeError(f"Respuesta sin 'choices': {data}")
+            contenido = choices[0].get("message", {}).get("content")
+            if contenido and contenido.strip():
+                return contenido
+            raise RuntimeError(
+                f"Contenido vacío del modelo (finish_reason={choices[0].get('finish_reason')})"
+            )
+        except (requests.RequestException, RuntimeError) as exc:
+            ultima_excepcion = exc
+            # Backoff agresivo para 429: 15s, 30s, 60s. Resto: 2s, 4s, 6s.
+            es_rate_limit = "429" in str(exc)
+            espera = (15.0 * intento) if es_rate_limit else (2.0 * intento)
+            log.warning("Llamada al modelo falló (%s). Reintento %d/3 en %.1fs", exc, intento, espera)
+            time.sleep(espera)
+    raise RuntimeError(f"Fallo al llamar al modelo tras 3 intentos: {ultima_excepcion}")
 
 
 # ---------------------------------------------------------------------------
@@ -254,15 +286,16 @@ def main() -> None:
         log.info("[%d] Extrayendo triplets de %s", n, md_path.name)
         try:
             triplets = procesar_documento(cfg, md_path, url)
+            salida_path.write_text(
+                json.dumps(triplets, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            log.info("[%d] %d triplets → %s", n, len(triplets), salida_path.name)
         except Exception as exc:  # noqa: BLE001 - queremos no interrumpir el lote
             log.error("[%d] Falló la extracción: %s", n, exc)
-            continue
-        salida_path.write_text(
-            json.dumps(triplets, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        log.info("[%d] %d triplets → %s", n, len(triplets), salida_path.name)
-        # Pausa entre llamadas para no saturar el rate-limit del proveedor
-        time.sleep(1.0)
+        finally:
+            # Pausa entre docs (en éxito y fallo) para no saturar el rate-limit
+            # del tier gratuito de OpenRouter.
+            time.sleep(3.0)
 
 
 if __name__ == "__main__":

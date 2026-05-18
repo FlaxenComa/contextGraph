@@ -46,7 +46,7 @@ SECRETS_FILE = ROOT / "secrets.toml"
 GPICKLE_FILE = ROOT / "graph" / "context_graph.gpickle"
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODELO_POR_DEFECTO = "deepseek/deepseek-chat-v3.1:free"
+MODELO_POR_DEFECTO = "meta-llama/llama-3.3-70b-instruct:free"
 TIMEOUT = 180
 
 # Tamaño máximo del subgrafo enviado al modelo y profundidad de expansión
@@ -213,7 +213,14 @@ def serializar_subgrafo(sub: nx.MultiDiGraph) -> str:
 
 
 def llamar_modelo(cfg: dict[str, str], pregunta: str, contexto: str) -> str:
-    """Envía la pregunta y el subgrafo serializado al LLM."""
+    """Envía la pregunta y el subgrafo serializado al LLM con reintentos.
+
+    Los modelos gratuitos de OpenRouter devuelven 429 (rate limit) o
+    ``content: null`` cuando el proveedor está saturado. Reintentamos hasta
+    3 veces con backoff agresivo en 429.
+    """
+    import time
+
     headers = {
         "Authorization": f"Bearer {cfg['api_key']}",
         "Content-Type": "application/json",
@@ -227,10 +234,37 @@ def llamar_modelo(cfg: dict[str, str], pregunta: str, contexto: str) -> str:
             {"role": "user", "content": user_msg},
         ],
         "temperature": 0.0,
+        "max_tokens": 4000,
     }
-    resp = requests.post(OPENROUTER_URL, headers=headers, json=payload, timeout=TIMEOUT)
-    resp.raise_for_status()
-    return resp.json()["choices"][0]["message"]["content"]
+    ultima_excepcion: Exception | None = None
+    for intento in range(1, 4):
+        try:
+            resp = requests.post(
+                OPENROUTER_URL, headers=headers, json=payload, timeout=TIMEOUT
+            )
+            if resp.status_code == 429:
+                raise RuntimeError("429 rate limit")
+            resp.raise_for_status()
+            data = resp.json()
+            choices = data.get("choices") or []
+            if not choices:
+                raise RuntimeError(f"Respuesta sin 'choices': {data}")
+            contenido = choices[0].get("message", {}).get("content")
+            if contenido and contenido.strip():
+                return contenido
+            raise RuntimeError(
+                f"Contenido vacío del modelo (finish_reason={choices[0].get('finish_reason')})"
+            )
+        except (requests.RequestException, RuntimeError) as exc:
+            ultima_excepcion = exc
+            es_rate_limit = "429" in str(exc)
+            espera = (20.0 * intento) if es_rate_limit else (2.0 * intento)
+            log.warning(
+                "Llamada al modelo falló (%s). Reintento %d/3 en %.1fs",
+                exc, intento, espera,
+            )
+            time.sleep(espera)
+    raise RuntimeError(f"Fallo al llamar al modelo tras 3 intentos: {ultima_excepcion}")
 
 
 def imprimir_aristas(sub: nx.MultiDiGraph) -> None:
@@ -275,9 +309,16 @@ def main() -> None:
     )
     contexto = serializar_subgrafo(sub)
 
-    respuesta = llamar_modelo(cfg, pregunta, contexto)
-    print("\n=== Respuesta ===\n")
-    print(respuesta)
+    try:
+        respuesta = llamar_modelo(cfg, pregunta, contexto)
+        print("\n=== Respuesta ===\n")
+        print(respuesta)
+    except RuntimeError as exc:
+        log.error("No se pudo obtener respuesta del LLM: %s", exc)
+        print(
+            "\n[No se pudo contactar con el LLM tras reintentos. "
+            "Mostrando solo el subgrafo recuperado del grafo de contexto.]"
+        )
     imprimir_aristas(sub)
 
 

@@ -1,7 +1,9 @@
 # Informe — Proyecto 8: Context Graph del flamenco con epicentro en San Fernando
 
-> Plantilla con marcadores `[PENDIENTE]`. Rellena cada sección después de
-> ejecutar el pipeline con datos reales.
+> Memoria final del proyecto. Datos de la última ejecución completa:
+> 11 documentos scrapeados, 193 triplets extraídos, **170 nodos y 193
+> aristas** en el grafo. Modelo de extracción y consulta:
+> `openai/gpt-oss-120b:free` (OpenRouter, `temperature=0`).
 
 ## 1. Dominio y objetivos
 
@@ -76,7 +78,23 @@ entrante.
 
 ![Visualización parcial del context graph](../graph/visualizacion.png)
 
-*[PENDIENTE — sustituir esta línea por una breve descripción de qué se ve: clusters por tipo, hubs como Camarón / Paco de Lucía, conexiones entre San Fernando y los artistas, etc.]*
+La imagen muestra los **80 nodos de mayor grado** sobre los 170 del grafo
+completo (193 aristas). El color codifica el tipo inferido del nodo:
+
+- **Rojo** — artista (dominante; ocupa el cluster central)
+- **Verde** — lugar (San Fernando y variantes, Algeciras, Madrid, …)
+- **Azul** — disco
+- **Amarillo / naranja** — premio / sello discográfico
+- **Morado** — palo flamenco
+- **Turquesa** — peña flamenca
+
+El cluster central reúne a **Camarón de la Isla, Paco de Lucía, Tomatito**
+y a los lugares "San Fernando"; del cluster radian, como satélites, los
+discos y premios asociados a cada artista. Se observa el efecto típico de
+un context graph: pocos nodos *hub* con grado muy alto (Camarón concentra
+buena parte de las aristas `colaboro_con`, `grabo_disco`,
+`recibio_premio`) y muchos nodos *leaf* de un solo enlace
+(discos individuales, premios concretos).
 
 HTML interactivo disponible en `graph/visualizacion.html` (servir con
 `docker compose run --rm -p 8000:8000 app -m http.server 8000 --directory graph`).
@@ -166,28 +184,77 @@ sobre el grafo.
 
 ## 7. Reflexión: ¿cuándo merece la pena un context graph frente a un RAG vectorial?
 
-*[PENDIENTE — desarrollar 1-2 párrafos con criterios. Sugerencia de puntos a tocar:]*
+Un **RAG vectorial** clásico convierte cada chunk del corpus en un
+embedding, recupera los más cercanos a la pregunta y los inyecta como
+contexto. Funciona muy bien cuando la respuesta cabe en un solo fragmento
+y el corpus es texto libre. Falla en dos cosas que un **context graph**
+resuelve por diseño:
 
-- **Preferir context graph** cuando: el dominio tiene relaciones explícitas y
-  ricas (personas, eventos, derechos, jurisprudencia), se necesitan preguntas
-  multi-hop con justificación, hay obligación de auditar fuentes, los hechos
-  caducan en el tiempo.
-- **Preferir RAG vectorial** cuando: el corpus es texto libre poco
-  estructurado, las preguntas se resuelven con un único paso de recuperación,
-  no hay exigencia de explicar el porqué de la respuesta.
-- **Híbrido**: usar embeddings para localizar nodos semilla y luego expandir
-  por aristas tipadas (Microsoft GraphRAG sigue esa idea).
+- **Razonamiento multi-hop con justificación.** La pregunta 5.3 de este
+  proyecto exige tres saltos (`artista --nacio_en--> lugar`, `artista
+  --colaboro_con--> guitarrista`, `guitarrista --colaboro_con-->
+  Camarón`). Un RAG vectorial puede encontrar pasajes sobre cada salto,
+  pero no garantiza que la cadena cierre ni que el modelo no rellene
+  huecos con conocimiento previo. En el grafo, la cadena solo existe si
+  cada arista existe; cuando no, el sistema responde la frase fija de
+  la rúbrica en vez de inventar.
+- **Procedencia + vigencia auditables por hecho.** Cada arista lleva
+  `fuente`, `fecha_extraccion`, `valido_desde`, `valido_hasta` y
+  `confianza`. Eso permite auditar de dónde viene cada afirmación y
+  filtrar por confianza o fecha — algo que un índice vectorial no hace
+  estructuralmente, ya que asocia la procedencia al *chunk* completo, no
+  al hecho.
+
+**Preferir context graph cuando:** el dominio tiene entidades y
+relaciones bien definidas (personas, jurisprudencia, suministros,
+historia clínica), las preguntas son comparativas o multi-hop, los hechos
+caducan en el tiempo, y la auditabilidad es un requisito (regulación,
+docencia, periodismo).
+
+**Preferir RAG vectorial cuando:** el corpus es texto libre poco
+estructurado (transcripciones, foros, FAQs), las preguntas se resuelven
+con un único paso de recuperación, y no hay exigencia de explicar el
+porqué de la respuesta.
+
+**Híbrido recomendado:** usar embeddings para *localizar* los nodos
+semilla iniciales (paráfrasis, sinonimia) y a partir de ahí expandir
+estrictamente por aristas tipadas con metadatos. Es la línea que sigue
+Microsoft GraphRAG, y queda como mejora natural sobre este proyecto:
+sustituir `buscar_nodos_relevantes` en `ask.py` por una búsqueda por
+similitud coseno en `node.label`.
 
 ## 8. Limitaciones detectadas y trabajo futuro
 
-*[PENDIENTE — rellenar tras la ejecución real. Ideas:]*
+Tras ejecutar el pipeline completo (11 docs scrapeados, 193 triplets,
+170 nodos, 193 aristas) se hacen visibles los siguientes problemas:
 
-- Búsqueda inicial textual: planteado en `ask.py` con un `TODO` para sustituir
-  por embeddings semánticos.
-- Confianza del LLM autoasignada: validar contra un baseline humano sobre una
-  muestra.
-- Resolución de entidades: el normalizador hace lo básico (minúsculas + sin
-  tildes); podría desambiguar variantes ("Camarón" ↔ "Camarón de la Isla") con
-  alias.
-- Persistencia: pasar de `.gpickle` a Neo4j/Memgraph (queda como opcional en el
-  README).
+- **Alias no resueltos / explosión de nodos para una misma entidad.**
+  Solo "San Fernando" aparece como cuatro nodos distintos
+  (`san_fernando`, `san_fernando_cadiz`, `san_fernando_cadiz_espana`,
+  `san_fernando_cadiz_andalucia_espana`) porque cada extracción del LLM
+  generó un label ligeramente distinto y `normalizar_id` se limita a
+  pasar a minúsculas y eliminar tildes. Esto fragmenta el grafo y daña
+  las preguntas multi-hop. La solución natural es un paso de
+  *entity resolution* (alias canónicos + similitud Jaccard sobre tokens
+  o embeddings) antes de `add_node` en `contextGraph.py`.
+- **Búsqueda inicial puramente textual.** `ask.py` marca con `TODO`
+  sustituir la búsqueda por embeddings semánticos; mientras tanto, las
+  preguntas con paráfrasis ("¿cuándo se editó *La leyenda del tiempo*?")
+  podrían no encontrar el nodo correcto.
+- **Variabilidad de calidad entre modelos `:free`.** Esta misma rúbrica
+  se ejecutó con tres modelos gratuitos distintos durante el desarrollo
+  (DeepSeek, Llama, Nemotron, gpt-oss): unos saturan rate-limits, otros
+  devuelven `content: null`, otros responden con un array `[]` a docs
+  que claramente tienen información. Para un sistema en producción
+  conviene fijar un proveedor con SLA o un modelo local.
+- **Docs que el extractor abandona.** `response8.md` (Como el agua) y
+  `response11.md` (deflamenco.com) devolvieron 0 triplets de forma
+  consistente con varios modelos — probablemente por la estructura del
+  texto (galerías, listas planas). Un *fallback* manual con prompts
+  específicos por dominio (discografía, biografía) lo arreglaría.
+- **Confianza autoasignada por el LLM.** Los valores 0.5-0.95 los
+  inventa el modelo; convendría validar contra una muestra anotada a
+  mano para calibrar.
+- **Persistencia en memoria.** El grafo vive en `.gpickle`; para un
+  corpus mayor convendría migrar a Neo4j / Memgraph (queda como mejora
+  opcional en el README).

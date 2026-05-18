@@ -46,7 +46,7 @@ INDEX_FILE = RESPONSES_DIR / "index.json"
 
 # Modelo por defecto. Para cambiarlo: editar secrets.toml o exportar
 # la variable de entorno OPENROUTER_MODEL.
-MODELO_POR_DEFECTO = "anthropic/claude-sonnet-4.5"
+MODELO_POR_DEFECTO = "deepseek/deepseek-chat-v3.1:free"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT = 180  # algunos modelos tardan en documentos largos
 

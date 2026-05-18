@@ -46,7 +46,7 @@ SECRETS_FILE = ROOT / "secrets.toml"
 GPICKLE_FILE = ROOT / "graph" / "context_graph.gpickle"
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODELO_POR_DEFECTO = "anthropic/claude-sonnet-4.5"
+MODELO_POR_DEFECTO = "deepseek/deepseek-chat-v3.1:free"
 TIMEOUT = 180
 
 # Tamaño máximo del subgrafo enviado al modelo y profundidad de expansión

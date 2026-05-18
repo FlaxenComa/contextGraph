@@ -73,8 +73,8 @@ Esquema EXACTO de cada elemento del array:
 Reglas estrictas:
 - NO inventes hechos. Si no aparece en el texto, no lo incluyas.
 - Prioriza relaciones útiles para un grafo: nacimientos, fallecimientos,
-  lugares de nacimiento/fallecimiento, colaboraciones (cantaor↔guitarrista),
-  producciones (productor↔disco), discos (artista↔disco), palos del flamenco
+  lugares de nacimiento/fallecimiento, colaboraciones (cantaor<->guitarrista),
+  producciones (productor<->disco), discos (artista<->disco), palos del flamenco
   interpretados, sellos discográficos, premios recibidos.
 - Usa nombres canónicos completos ("Camarón de la Isla", no "Camarón").
 - En caso de duda sobre la confianza, usa valores conservadores (0.5-0.7).
@@ -289,7 +289,7 @@ def main() -> None:
             salida_path.write_text(
                 json.dumps(triplets, ensure_ascii=False, indent=2), encoding="utf-8"
             )
-            log.info("[%d] %d triplets → %s", n, len(triplets), salida_path.name)
+            log.info("[%d] %d triplets -> %s", n, len(triplets), salida_path.name)
         except Exception as exc:  # noqa: BLE001 - queremos no interrumpir el lote
             log.error("[%d] Falló la extracción: %s", n, exc)
         finally:

@@ -10,6 +10,8 @@ triplets/*
 !triplets/.gitkeep
 graph/*
 !graph/.gitkeep
+# Excepción: la imagen del grafo entra al repo para que el informe en GitHub se vea
+!graph/visualizacion.png
 
 # Python
 __pycache__/

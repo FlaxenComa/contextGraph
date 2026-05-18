@@ -17,7 +17,7 @@ discográficos, peñas flamencas, premios y lugares.
 ### 1.2 Por qué este dominio justifica un context graph
 
 - Las relaciones entre cantaores, guitarristas y productores son **muy densas y
-  multi-salto** (Camarón ↔ Paco ↔ Tomatito ↔ Niña Pastori). Un RAG vectorial
+  multi-salto** (Camarón <-> Paco <-> Tomatito <-> Niña Pastori). Un RAG vectorial
   plano pierde fácilmente el hilo en preguntas multi-hop.
 - Hay **eventos con fechas** (grabaciones, premios, etapas profesionales) que se
   benefician de **vigencia temporal** explícita por arista (`valido_desde`,
@@ -39,19 +39,9 @@ discográficos, peñas flamencas, premios y lugares.
 
 ## 2. Arquitectura
 
-```mermaid
-flowchart LR
-    A[urls.txt] --> B(scrapping.py<br/>r.jina.ai)
-    B --> C[responses/*.md<br/>+ index.json]
-    C --> D(obtainTriplets.py<br/>OpenRouter LLM)
-    D --> E[triplets/*.json]
-    E --> F(contextGraph.py<br/>networkx)
-    F --> G[graph/context_graph<br/>.gpickle / .graphml]
-    G --> H(ask.py<br/>LLM con citación)
-    G --> I(visualize.py<br/>pyvis + matplotlib)
-    H --> J[Respuesta con<br/>fuentes y fechas]
-    I --> K[visualizacion.html<br/>visualizacion.png]
-```
+![Pipeline del sistema](diagrama.drawio.png)
+
+
 
 **Aristas con metadatos** — cada relación del grafo lleva:
 `predicado`, `fuente`, `fecha_extraccion`, `valido_desde`, `valido_hasta`,
@@ -140,10 +130,10 @@ guitarristas que tocaron con Camarón?
 
 ```
 Artista X --nacio_en--> San Fernando
-       │
-       └─ colaboro_con --> Guitarrista G
-                              │
-                              └─ colaboro_con / acompano_a --> Camarón de la Isla
+       |
+       +-- colaboro_con --> Guitarrista G
+                                |
+                                +-- colaboro_con / acompano_a --> Camarón de la Isla
 ```
 
 **Subgrafo recuperado:** 80 nodos, 105 aristas (semillas: 4 variantes
@@ -158,7 +148,7 @@ desnormalizadas de "San Fernando" + `pena_camaron_de_la_isla`).
 Baras — pero ninguna cadena multi-hop está completa sobre artistas
 distintos de Camarón:
 
-- *Camarón*: cumple la cadena (Camarón → Paco de Lucía → Camarón), pero
+- *Camarón*: cumple la cadena (Camarón -> Paco de Lucía -> Camarón), pero
   es **auto-referencial**: la pregunta busca otros artistas que pasen por
   un guitarrista de Camarón.
 - *Sara Baras*: colabora con guitarristas (`paco_pena`, `javier_baron`,

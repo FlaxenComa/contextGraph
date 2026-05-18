@@ -46,7 +46,7 @@ SECRETS_FILE = ROOT / "secrets.toml"
 GPICKLE_FILE = ROOT / "graph" / "context_graph.gpickle"
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-MODELO_POR_DEFECTO = "meta-llama/llama-3.3-70b-instruct:free"
+MODELO_POR_DEFECTO = "nvidia/nemotron-3-super-120b-a12b:free"
 TIMEOUT = 180
 
 # Tamaño máximo del subgrafo enviado al modelo y profundidad de expansión

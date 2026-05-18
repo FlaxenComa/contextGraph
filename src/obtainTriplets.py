@@ -46,7 +46,7 @@ INDEX_FILE = RESPONSES_DIR / "index.json"
 
 # Modelo por defecto. Para cambiarlo: editar secrets.toml o exportar
 # la variable de entorno OPENROUTER_MODEL.
-MODELO_POR_DEFECTO = "meta-llama/llama-3.3-70b-instruct:free"
+MODELO_POR_DEFECTO = "nvidia/nemotron-3-super-120b-a12b:free"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 TIMEOUT = 180  # algunos modelos tardan en documentos largos
 

@@ -34,7 +34,7 @@ urls.txt ──► scrapping.py ──► responses/*.md ──► obtainTriplet
 1. **scrapping.py** — Lee `urls.txt`, hace GET a `https://r.jina.ai/<URL>` por cada entrada,
    guarda Markdown en `responses/responseN.md` y un índice en `responses/index.json`.
 2. **obtainTriplets.py** — Para cada `responses/*.md` llama a OpenRouter
-   (`meta-llama/llama-3.3-70b-instruct:free` por defecto, gratuito en OpenRouter) y pide triplets en JSON estricto con
+   (`nvidia/nemotron-3-super-120b-a12b:free` por defecto, gratuito en OpenRouter, contexto 1M) y pide triplets en JSON estricto con
    metadatos: sujeto, predicado, objeto, fuente, fecha_extraccion, valido_desde,
    valido_hasta, confianza. Normaliza nombres con `unidecode`. Sale un JSON por documento.
 3. **contextGraph.py** — Carga todos los `triplets/*.json` en un `networkx.MultiDiGraph`
@@ -84,6 +84,7 @@ c) **Multi-hop (obligatoria)** — `"¿Qué artistas nacidos en San Fernando han
 ## Qué NO hacer
 
 - Llamar de verdad a OpenRouter o a r.jina.ai sin confirmación del usuario (cuesta dinero y datos).
+- **Leer `secrets.toml` salvo que el usuario lo pida explícitamente.** Contiene una API key real. Si necesitas sincronizar el modelo entre TOML y código, pide al usuario que actualice la línea él mismo o explota que `OPENROUTER_API_KEY` y `OPENROUTER_MODEL` (variables de entorno) tienen prioridad sobre el TOML; no necesitas tocar el fichero. Tampoco lo modifiques con `Edit` (que requiere `Read` previo).
 - Modificar `secrets.toml` o commitearlo (está en `.gitignore`).
 - Añadir dependencias del sistema al `Dockerfile` salvo que una rueda lo exija (`build-essential` queda comentado).
 - Tocar los volúmenes `responses/`, `triplets/`, `graph/` desde la imagen: van montados desde el host.

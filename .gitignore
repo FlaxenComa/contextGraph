@@ -1,0 +1,29 @@
+# Secretos: ignoramos cualquier variante (secrets.toml, secrets.local.toml,
+# secrets_backup.toml, etc.) y dejamos fuera SOLO el template versionado.
+secrets*.toml
+!secrets_template.toml
+
+# Artefactos de ejecución (mantenemos las carpetas con .gitkeep)
+responses/*
+!responses/.gitkeep
+triplets/*
+!triplets/.gitkeep
+graph/*
+!graph/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

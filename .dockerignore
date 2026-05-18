@@ -1,0 +1,43 @@
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Entornos virtuales locales (por si alguien creó uno)
+.venv/
+venv/
+env/
+
+# Cachés de Python
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Artefactos generados por el pipeline: van montados como volumen, no en imagen
+responses/
+triplets/
+graph/
+
+# Secretos (también montados como volumen ro desde compose)
+secrets.toml
+
+# Documentación de uso (se monta como volumen igualmente)
+docs/
+
+# Editor
+.vscode/
+.idea/
+.editorconfig
+
+# SO
+.DS_Store
+Thumbs.db
+
+# Markdown del repo
+README.md
+CLAUDE.md

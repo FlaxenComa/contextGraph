@@ -1,0 +1,23 @@
+# Lista de URLs base para construir el context graph del flamenco con
+# epicentro en San Fernando (Camarón de la Isla y su círculo).
+# Reglas: una URL por línea; las líneas que empiezan con # y las vacías se ignoran;
+# los comentarios al final de la línea se reconocen si van precedidos de un espacio + #.
+
+# --- Artistas (Wikipedia ES) ---
+https://es.wikipedia.org/wiki/Camar%C3%B3n_de_la_Isla         # Cantaor de San Fernando, eje del grafo
+https://es.wikipedia.org/wiki/Paco_de_Luc%C3%ADa              # Guitarrista, principal colaborador de Camarón
+https://es.wikipedia.org/wiki/Tomatito                        # Guitarrista que acompañó a Camarón en su etapa final
+https://es.wikipedia.org/wiki/Ni%C3%B1a_Pastori               # Cantaora de San Fernando, ahijada artística de Camarón
+https://es.wikipedia.org/wiki/Sara_Baras                      # Bailaora de San Fernando, conexión con el baile
+https://es.wikipedia.org/wiki/Ricardo_Pach%C3%B3n             # Productor de la mayoría de discos de Camarón
+
+# --- Discos clave ---
+https://es.wikipedia.org/wiki/La_leyenda_del_tiempo           # Disco rompedor de 1979 (Camarón)
+https://es.wikipedia.org/wiki/Como_el_agua_(%C3%A1lbum)       # Disco de 1981 con Paco de Lucía y Tomatito
+
+# --- Lugar / contexto histórico ---
+https://es.wikipedia.org/wiki/San_Fernando_(C%C3%A1diz)       # Lugar de nacimiento y epicentro del dominio
+
+# --- Fuentes especializadas ---
+https://www.flamencopolis.com/archives/355                    # Ficha biográfica de Camarón en Flamencópolis
+https://www.deflamenco.com/revista/biografias/camaron-de-la-isla-1.html  # Biografía extendida en deflamenco.com

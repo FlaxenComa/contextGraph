@@ -1,0 +1,35 @@
+# Compose v2: el servicio `app` cubre todo el pipeline.
+# El servicio `viz` (perfil opcional) sirve el HTML de pyvis en localhost:8000.
+services:
+  app:
+    build: .
+    image: contextgraph-flamenco:latest
+    container_name: contextgraph-app
+    working_dir: /app
+    # Montamos el repo entero como volumen para no tener que reconstruir la imagen
+    # cuando cambiamos código. secrets.toml queda accesible en /app/secrets.toml
+    # a través de este mismo bind (no se monta aparte para no fallar si aún no existe).
+    volumes:
+      - .:/app
+    environment:
+      # Opcional: sobreescribe la api_key del TOML sin tocar el fichero.
+      # Si no exportas la variable en el host, queda vacía y se usa secrets.toml.
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL:-}
+      - PYTHONUNBUFFERED=1
+    # Sin puerto expuesto por defecto. Añade `-p 8000:8000` al `run` si quieres
+    # servir el HTML de pyvis con `python -m http.server`.
+
+  # Perfil `viz`: levantar solo cuando se quiera servir el HTML interactivo.
+  # Uso: `docker compose --profile viz up viz`
+  viz:
+    build: .
+    image: contextgraph-flamenco:latest
+    container_name: contextgraph-viz
+    working_dir: /app
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    command: ["-m", "http.server", "8000", "--directory", "graph"]
+    profiles: ["viz"]

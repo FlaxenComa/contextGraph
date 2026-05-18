@@ -1,0 +1,7 @@
+requests>=2.31
+networkx>=3.2
+pyvis>=0.3.2
+matplotlib>=3.8
+tomli>=2.0
+python-dateutil>=2.9
+Unidecode>=1.3
